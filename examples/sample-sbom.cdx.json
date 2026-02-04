@@ -1,0 +1,187 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:569dcbe0-38cb-4007-abae-219a4b770111",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-01-20T06:43:27Z",
+    "tools": [
+      {
+        "vendor": "Healthcare Device Security",
+        "name": "embedded-sbom-generator",
+        "version": "1.0.0"
+      }
+    ],
+    "component": {
+      "type": "application",
+      "name": "sample-embedded-project",
+      "version": "1.0.0",
+      "bom-ref": "pkg:generic/sample-embedded-project@1.0.0"
+    },
+    "properties": [
+      {
+        "name": "build:system",
+        "value": "cmake"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:conan/HealthcareDevice@1.0.0",
+      "name": "HealthcareDevice",
+      "version": "1.0.0",
+      "purl": "pkg:conan/HealthcareDevice@1.0.0",
+      "properties": [
+        {
+          "name": "sbom:detection:confidence",
+          "value": "0.9"
+        },
+        {
+          "name": "sbom:detection:source",
+          "value": "conan.lock"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:conan/fmt@8.0.1",
+      "name": "fmt",
+      "version": "8.0.1",
+      "purl": "pkg:conan/fmt@8.0.1",
+      "properties": [
+        {
+          "name": "sbom:detection:confidence",
+          "value": "0.9"
+        },
+        {
+          "name": "sbom:detection:source",
+          "value": "conan.lock"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:conan/spdlog@1.9.2",
+      "name": "spdlog",
+      "version": "1.9.2",
+      "purl": "pkg:conan/spdlog@1.9.2",
+      "properties": [
+        {
+          "name": "sbom:detection:confidence",
+          "value": "0.9"
+        },
+        {
+          "name": "sbom:detection:source",
+          "value": "conan.lock"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:conan/nlohmann_json@3.10.5",
+      "name": "nlohmann_json",
+      "version": "3.10.5",
+      "purl": "pkg:conan/nlohmann_json@3.10.5",
+      "properties": [
+        {
+          "name": "sbom:detection:confidence",
+          "value": "0.9"
+        },
+        {
+          "name": "sbom:detection:source",
+          "value": "conan.lock"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:github/FreeRTOS/FreeRTOS-Kernel@unknown",
+      "name": "FreeRTOS-Kernel",
+      "version": "unknown",
+      "purl": "pkg:github/FreeRTOS/FreeRTOS-Kernel@unknown",
+      "properties": [
+        {
+          "name": "sbom:detection:confidence",
+          "value": "0.9"
+        },
+        {
+          "name": "sbom:detection:source",
+          "value": "git-submodule:lib/freertos"
+        },
+        {
+          "name": "custom:url",
+          "value": "https://github.com/FreeRTOS/FreeRTOS-Kernel.git"
+        },
+        {
+          "name": "custom:path",
+          "value": "lib/freertos"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:github/lvgl/lvgl@unknown",
+      "name": "lvgl",
+      "version": "unknown",
+      "purl": "pkg:github/lvgl/lvgl@unknown",
+      "properties": [
+        {
+          "name": "sbom:detection:confidence",
+          "value": "0.9"
+        },
+        {
+          "name": "sbom:detection:source",
+          "value": "git-submodule:lib/lvgl"
+        },
+        {
+          "name": "custom:url",
+          "value": "https://github.com/lvgl/lvgl.git"
+        },
+        {
+          "name": "custom:path",
+          "value": "lib/lvgl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:github/kokke/tiny-AES-c@unknown",
+      "name": "tiny-AES-c",
+      "version": "unknown",
+      "purl": "pkg:github/kokke/tiny-AES-c@unknown",
+      "properties": [
+        {
+          "name": "sbom:detection:confidence",
+          "value": "0.9"
+        },
+        {
+          "name": "sbom:detection:source",
+          "value": "git-submodule:lib/tiny-aes"
+        },
+        {
+          "name": "custom:url",
+          "value": "https://github.com/kokke/tiny-AES-c.git"
+        },
+        {
+          "name": "custom:path",
+          "value": "lib/tiny-aes"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "pkg:generic/sample-embedded-project@1.0.0",
+      "dependsOn": [
+        "pkg:conan/HealthcareDevice@1.0.0",
+        "pkg:conan/fmt@8.0.1",
+        "pkg:conan/spdlog@1.9.2",
+        "pkg:conan/nlohmann_json@3.10.5",
+        "pkg:github/FreeRTOS/FreeRTOS-Kernel@unknown",
+        "pkg:github/lvgl/lvgl@unknown",
+        "pkg:github/kokke/tiny-AES-c@unknown"
+      ]
+    }
+  ]
+}
