@@ -60,6 +60,27 @@ python3 src/sbom_generator.py /path/to/your/project -o sbom --format both
 python3 src/sbom_generator.py /path/to/your/project -o sbom.json -v
 ```
 
+### Analysis Modes
+
+The tool supports three analysis modes for different accuracy/convenience tradeoffs:
+
+| Mode | Requires Build? | Accuracy | Use Case |
+|------|-----------------|----------|----------|
+| `static` | No | Good | Quick scans, CI integration, pre-build analysis |
+| `build-time` | Yes (with wrapper) | Better | Captures exactly what was compiled and linked |
+| `hybrid` | Partial | Best | Combines all sources for maximum accuracy |
+
+```bash
+# Static mode (default) - no build required
+python3 src/sbom_generator.py /path/to/project -o sbom.json --mode static
+
+# Build-time mode - requires compiler wrapper during build
+python3 src/sbom_generator.py /path/to/project -o sbom.json --mode build-time --build-log build/sbom-build.jsonl
+
+# Hybrid mode - combines static + build-time + compile_commands.json
+python3 src/sbom_generator.py /path/to/project -o sbom.json --mode hybrid --build-log build/sbom-build.jsonl
+```
+
 ### Example Output
 
 ```
@@ -227,6 +248,156 @@ Mapping to IEC 62304 requirements:
 ```
 
 ## Advanced Usage
+
+### Build-Time Analysis Setup
+
+For maximum accuracy, use the compiler wrapper to capture exactly what gets compiled and linked during your build. This is especially useful for projects with complex conditional compilation.
+
+#### Step 1: Configure Environment Variables
+
+```bash
+# Create wrapper scripts (or use the Python script directly)
+export CC=/path/to/embedded-sbom-generator/src/sbom_compiler_wrapper.py
+export CXX=/path/to/embedded-sbom-generator/src/sbom_compiler_wrapper.py
+
+# Point to your real compiler
+export REAL_CC=/usr/bin/arm-none-eabi-gcc
+export REAL_CXX=/usr/bin/arm-none-eabi-g++
+
+# Where to write the build log (JSONL format)
+export SBOM_BUILD_LOG=$(pwd)/build/sbom-build.jsonl
+```
+
+#### Step 2: Build Your Project
+
+```bash
+# Clean build recommended for complete capture
+rm -rf build && mkdir build && cd build
+
+# Configure (the wrapper will intercept all compiler calls)
+cmake ..
+
+# Build - all compilations are logged
+cmake --build .
+```
+
+#### Step 3: Generate SBOM from Build Log
+
+```bash
+# Build-time mode uses only the captured build data
+python3 src/sbom_generator.py /path/to/project -o sbom.json \
+    --mode build-time \
+    --build-log build/sbom-build.jsonl
+
+# Hybrid mode merges static analysis + build log + compile_commands.json
+python3 src/sbom_generator.py /path/to/project -o sbom.json \
+    --mode hybrid \
+    --build-log build/sbom-build.jsonl \
+    --compile-commands build/compile_commands.json
+```
+
+#### What the Wrapper Captures
+
+The compiler wrapper intercepts every compilation and records:
+- Source files being compiled
+- Include paths (`-I` and `-isystem`)
+- Preprocessor defines (`-D`)
+- Libraries linked (`-l`)
+- Target architecture (`-mcpu`, `-march`)
+- Optimization levels
+
+This data is written to a JSONL file that the analyzer processes to detect:
+- FreeRTOS, Zephyr, and other RTOS usage
+- Crypto libraries (mbedTLS, OpenSSL)
+- Graphics libraries (LVGL)
+- HAL/SDK usage (STM32 HAL, ESP-IDF, CMSIS)
+- Any explicitly linked libraries
+
+#### Example Build Log Entry
+
+```json
+{
+  "timestamp": "2026-01-20T10:30:00.000Z",
+  "compiler": "/usr/bin/arm-none-eabi-gcc",
+  "language": "C",
+  "source_files": ["src/main.c"],
+  "includes": ["lib/freertos/include", "lib/stm32hal/include"],
+  "defines": ["USE_FREERTOS", "STM32F4"],
+  "target_arch": "cortex-m4",
+  "compile_only": true,
+  "dependencies": [
+    {"name": "FreeRTOS", "type": "rtos", "confidence": 0.8}
+  ]
+}
+```
+
+### Hybrid Mode Deep Dive
+
+Hybrid mode combines three detection sources for maximum accuracy:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                      HYBRID MODE PIPELINE                        │
+├─────────────────────────────────────────────────────────────────┤
+│  Phase 1: Static Analysis                                        │
+│           └─> Package manifests (conan.lock, vcpkg.json, etc.)  │
+│           └─> Git submodules                                     │
+│           └─> Build system files                                 │
+│                                                                  │
+│  Phase 2: Build-Time Analysis (if --build-log provided)         │
+│           └─> Compiler wrapper logs                              │
+│           └─> Actual includes and libraries used                 │
+│                                                                  │
+│  Phase 3: Compilation Database (if compile_commands.json exists)│
+│           └─> CMake-generated compilation database               │
+│           └─> Per-file compiler flags                            │
+│                                                                  │
+│  Phase 4: Merge Results                                          │
+│           └─> Components found in multiple sources get           │
+│               confidence boost (+0.1 to +0.2)                    │
+│           └─> Build-time versions override static versions       │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+#### Example Hybrid Mode Output
+
+```
+======================================================================
+Embedded C++ SBOM Generator v1.0.0 (hybrid mode)
+======================================================================
+
+Running hybrid analysis (static + build-time)...
+
+→ Phase 1: Static Analysis
+  Found: cmake (confidence: 0.9)
+  Found 8 dependencies from package manifests
+
+→ Phase 2: Build-Time Analysis
+  Compilation units: 127
+  Link operations: 3
+  Components detected: 12
+
+→ Phase 3: Compilation Database Analysis
+  Analyzed 127 compilation commands
+  Additional components: 2
+
+→ Merging Results...
+
+======================================================================
+Detection Summary
+======================================================================
+Build System: cmake
+Compiler: arm-none-eabi-gcc 10.3.1
+Components Detected: 14
+
+Components:
+  - FreeRTOS @ 10.4.3 (operating-system)
+    Source: conan.lock+build-time+compdb
+    Confidence: 1.0   <-- boosted from multiple sources
+  - mbedTLS @ 3.2.1 (library)
+    Source: vcpkg.json+build-time
+    Confidence: 0.95
+```
 
 ### Custom Detector Development
 
